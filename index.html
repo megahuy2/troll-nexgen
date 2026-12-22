@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>triết lý của mèo</title>
+<meta name="claude:search" content="Trang vui cho điện thoại: mỗi lần bấm nút hiện một con mèo meme kèm một câu tục ngữ bị bẻ lái. Nền kem, một thẻ trắng ở giữa, một nút to. Kiểu máy bốc câu nói ngẫu nhiên.">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:#f4ede3;color:#2b2420;
+    min-height:100vh;min-height:100dvh;
+    display:flex;align-items:center;justify-content:center;
+    padding:24px 18px;overflow-x:hidden;
+  }
+  .wrap{width:100%;max-width:400px;text-align:center}
+  .top{font-size:14px;color:#8a7a6d;margin-bottom:20px;line-height:1.5}
+
+  .card{
+    background:#fff;border-radius:20px;padding:26px 22px 24px;
+    box-shadow:0 2px 0 rgba(0,0,0,.06),0 12px 30px rgba(90,70,50,.12);
+    margin-bottom:20px;
+  }
+  .catbox{
+    width:100%;height:min(300px,42vh);margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:16px;overflow:hidden;
+  }
+  .catbox svg{width:100%;height:100%;display:block}
+  .catbox svg{max-width:190px}
+  .catbox img{width:100%;height:100%;object-fit:contain;display:block}
+
+  .say{font-size:20px;font-weight:700;line-height:1.45;letter-spacing:-.01em}
+  .idle{font-size:16px;color:#a2958a;line-height:1.5;font-weight:400}
+
+  button{
+    width:100%;border:none;cursor:pointer;font-family:inherit;
+    font-size:16px;font-weight:700;color:#fff;
+    padding:17px;border-radius:14px;background:#2b2420;
+    transition:transform .07s ease,opacity .07s ease;
+  }
+  button:active{transform:scale(.97);opacity:.9}
+  .foot{margin-top:18px;font-size:13px;color:#8a7a6d;line-height:1.6}
+  .foot a{color:inherit}
+
+  .pop{animation:pop .4s cubic-bezier(.34,1.5,.64,1)}
+  @keyframes pop{0%{transform:scale(.88);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="top">Mèo có vài lời triết lý muốn chia sẻ 👇</p>
+
+  <div class="card" id="card">
+    <div class="catbox" id="catbox"></div>
+    <p class="idle">...</p>
+  </div>
+
+  <button id="btn">Câu nữa</button>
+
+  <p class="foot">Merry Christmas 🎄<br>Quà nằm trong hộp nha, không nằm ở đây.<br><a id="credit" href="https://giphy.com" target="_blank" rel="noopener">Powered by GIPHY</a></p>
+</div>
+
+<script>
+/* =======================================================
+   ẢNH MÈO  —  thêm / bớt / thay ở đây
+   - GIF trên GIPHY: chỉ cần ID (đoạn cuối của link giphy.com/gifs/...-ID)
+   - Ảnh của bạn: bỏ cùng folder với file này rồi ghi tên, vd "meo1.jpg"
+   ======================================================= */
+const photos = [
+  "HUZg0XriVSvtNGdd2h", // phù thuỷ gõ phím
+  "jTnGaiuxvvDNK", // há hốc mồm
+  "5aCiXMnPl1cli", // trợn mắt
+  "u9vFMyx1Ix2l17Lc1n", // tóc úp tô
+  "GB0XWhoCDNNAW8M9vv", // nằm trong khay kem
+  "5Vy3WpDbXXMze", // đội bánh mì
+  "G3773sSDJHHy0", // béo kẹt cửa
+  "WykUqckDqi95YIqtFZ", // mèo đen múa tay
+  "125E8v90blHqtr4HrB", // đeo kính râm
+  "LiV93nG6OnkhqUCr8h", // nhảy trên biển
+  "xUd1OEXqJjAywiWD66", // hai con quẩy
+  "9sAxOHpYk2UOq8FBC8", // đại gia dây chuyền
+  "g2JO6qWbQhiV7m4AKM", // kung fu
+  "In0Lpu4FVivjISX9HT", // lè lưỡi
+  "uyfgCPQeCjYMVxt2m3", // lè lưỡi 2
+  "HMSLfCl5BsXoQ", // ngồi hộp, mặt gian
+  "b9VZeUmBw1Xy0", // nằm trên thùng
+  "1431E7VsLJxfqg", // giả sư tử
+  "Pphha3fp4b4wE", // ngủ gật
+  "5tSvsYJl4T4fC", // buồn ngủ
+];
+const isFile = p => p.includes(".");
+const srcOf  = p => isFile(p) ? p : `https://i.giphy.com/media/${p}/giphy.webp`;
+
+/* ---- Mèo vẽ sẵn, dùng khi ảnh không tải được ---- */
+const F='#f0b460', D='#2b2420', W='#fff', P='#e8927c';
+const EARS = `<path d="M24 38 L20 16 L38 27" fill="${F}"/><path d="M76 38 L80 16 L62 27" fill="${F}"/>`;
+const HEAD = `<circle cx="50" cy="56" r="29" fill="${F}"/>`;
+const base = inner => `<svg viewBox="0 0 100 100"><g fill="none" stroke="${D}" stroke-width="3.2" stroke-linejoin="round">${EARS}${HEAD}</g>${inner}</svg>`;
+
+const cats = [
+  // đơ
+  base(`<circle cx="39" cy="52" r="4.2" fill="${D}"/><circle cx="61" cy="52" r="4.2" fill="${D}"/>
+   <path d="M44 66 q6 5 12 0" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="50" cy="60" r="2.4" fill="${P}"/>`),
+  // liếc
+  base(`<ellipse cx="39" cy="52" rx="7" ry="6" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <ellipse cx="61" cy="52" rx="7" ry="6" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <circle cx="43" cy="52" r="3.4" fill="${D}"/><circle cx="65" cy="52" r="3.4" fill="${D}"/>
+   <path d="M43 67 q7 2 13 -2" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="50" cy="61" r="2.4" fill="${P}"/>`),
+  // ngủ
+  base(`<path d="M32 53 q7 7 14 0 M54 53 q7 7 14 0" fill="none" stroke="${D}" stroke-width="3.2" stroke-linecap="round"/>
+   <path d="M45 67 q5 4 10 0" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="50" cy="61" r="2.4" fill="${P}"/>
+   <text x="76" y="30" font-size="15" font-weight="800" fill="${D}">z</text>`),
+  // hét
+  base(`<ellipse cx="38" cy="50" rx="6.5" ry="7.5" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <ellipse cx="62" cy="50" rx="6.5" ry="7.5" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <circle cx="38" cy="51" r="3.2" fill="${D}"/><circle cx="62" cy="51" r="3.2" fill="${D}"/>
+   <ellipse cx="50" cy="69" rx="8" ry="9" fill="${D}"/><ellipse cx="50" cy="72" rx="4" ry="4.5" fill="${P}"/>`),
+  // nhây
+  base(`<path d="M32 54 q7 -7 14 0 M54 54 q7 -7 14 0" fill="none" stroke="${D}" stroke-width="3.2" stroke-linecap="round"/>
+   <path d="M38 65 q6 7 12 0 q6 7 12 0" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="50" cy="60" r="2.4" fill="${P}"/>`),
+  // phán xét
+  base(`<ellipse cx="38" cy="52" rx="7" ry="6.5" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <ellipse cx="62" cy="52" rx="7" ry="6.5" fill="${W}" stroke="${D}" stroke-width="2.4"/>
+   <circle cx="38" cy="53" r="3.2" fill="${D}"/><circle cx="62" cy="53" r="3.2" fill="${D}"/>
+   <path d="M30 46 L46 48 M70 46 L54 48" stroke="${D}" stroke-width="3.2" stroke-linecap="round"/>
+   <path d="M41 68 L59 68" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="50" cy="61" r="2.4" fill="${P}"/>`),
+  // ổ bánh mì
+  `<svg viewBox="0 0 100 100"><g fill="none" stroke="${D}" stroke-width="3.2" stroke-linejoin="round">
+   <path d="M30 48 L26 30 L42 40" fill="${F}"/><path d="M70 48 L74 30 L58 40" fill="${F}"/>
+   <path d="M16 78 q2 -34 34 -34 q32 0 34 34 z" fill="${F}"/></g>
+   <path d="M34 60 q6 6 12 0 M54 60 q6 6 12 0" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/>
+   <path d="M45 71 q5 4 10 0" fill="none" stroke="${D}" stroke-width="2.8" stroke-linecap="round"/>
+   <circle cx="50" cy="66" r="2.2" fill="${P}"/></svg>`
+];
+
+/* =======================================================
+   CÂU NÓI  —  thêm bớt thoải mái, mỗi câu một dòng
+   ======================================================= */
+const lines = [
+  "Chó là bạn của con người. Tôi thì không.",
+  "Tương lai làm chủ. Chủ nhật.",
+  "Làm hết mình. Rồi mình hết.",
+  "Có công mài sắt, có ngày mỏi tay.",
+  "Thất bại là mẹ thành công. Mà mẹ đi vắng.",
+  "Im lặng là vàng. Nên tôi giàu.",
+  "Thời gian là vàng bạc. Nên tôi cất đi ngủ.",
+  "Không có việc gì khó, chỉ sợ giao thêm.",
+  "Tiền không mua được hạnh phúc. Nhưng mua được cá.",
+  "Đi một ngày đàng, học một sàng mệt.",
+  "Một điều nhịn, chín điều nhịn tiếp.",
+  "Học, học nữa, học mãi. Mãi không xong.",
+  "Đường dài mới biết ngựa hay. Đường dài tôi bắt xe.",
+  "Có chí thì nên. Không có thì nên ngủ.",
+  "Chín người mười ý. Tôi một mèo, một ý: ngủ.",
+  "Cần cù bù thông minh. Tôi bù không nổi.",
+  "Thua keo này bày keo khác. Hết keo thì nghỉ.",
+  "Ăn quả nhớ kẻ trồng cây. Nhớ xong ăn tiếp.",
+  "Giàu vì bạn, sang vì vợ, mệt vì deadline.",
+  "Có thực mới vực được đạo. Chưa ăn đừng bắt tôi nghĩ.",
+  "Nhàn cư vi bất thiện. Nên tôi nằm yên.",
+  "Một cây làm chẳng nên non. Ba cây cũng vậy thôi.",
+  "Mưu sự tại nhân, thành sự tại sếp.",
+  "Người tính không bằng trời tính. Trời tính không bằng sếp đổi ý.",
+  "Khôn ba năm dại một giờ. Giờ đó là giờ họp.",
+  "Góp gió thành bão. Góp việc thành stress.",
+  "Tích tiểu thành đại. Tích việc thành đống.",
+  "Ở hiền gặp lành. Ở nhà gặp giường.",
+  "Trâu chậm uống nước đục. Mèo chậm vẫn có người bưng tới.",
+  "Nước chảy đá mòn. Việc chảy người mòn.",
+  "Thương người như thể thương thân. Thân tôi trước đã.",
+  "Cây ngay không sợ chết đứng. Nhưng sợ đứng lâu.",
+  "Việc hôm nay chớ để ngày mai. Để tuần sau.",
+  "Dục tốc bất đạt. Nên tôi đi chậm. Rất chậm.",
+  "Của bền tại người. Người bền tại cà phê.",
+  "Trăm nghe không bằng một thấy. Trăm thấy không bằng một ngủ.",
+  "Lửa thử vàng, gian nan thử sức, deadline thử thần kinh.",
+  "Chọn bạn mà chơi. Chọn giường mà nằm.",
+  "Hữu xạ tự nhiên hương. Tôi nằm tự nhiên thơm.",
+  "An cư lạc nghiệp. Tôi an cư là đủ.",
+  "Thắng không kiêu, bại không nản, mệt thì nghỉ.",
+  "Tre già măng mọc. Tôi già tôi vẫn nằm.",
+  "Đi hỏi già, về nhà hỏi trẻ, đi làm hỏi Google.",
+  "Cẩn tắc vô áy náy. Nằm yên vô lo.",
+  "Mất bò mới lo làm chuồng. Mất ngủ mới lo đi ngủ.",
+  "Vạn sự khởi đầu nan. Khúc giữa cũng nan. Khúc cuối nan luôn.",
+  "Nhất nghệ tinh, nhất thân vinh. Tôi tinh mỗi việc ngủ.",
+  "Kiến tha lâu đầy tổ. Tôi tha lâu vẫn chưa xong.",
+  "Buôn có bạn, bán có phường, lười có tôi.",
+  "Ăn trông nồi, ngồi trông hướng, làm trông sếp.",
+  "Nhập gia tùy tục. Nhập công ty tùy sếp.",
+  "Trời sinh voi sinh cỏ. Trời sinh tôi sinh giường.",
+  "Đời cha ăn mặn, đời con khát nước. Đời tôi khát cá.",
+  "Thuận vợ thuận chồng tát biển Đông cũng cạn. Tôi tát không nổi ly nước.",
+  "Một nụ cười bằng mười thang thuốc bổ. Một giấc ngủ bằng cả tiệm thuốc.",
+  "Cái khó ló cái khôn. Khó quá thì ló cái nghỉ.",
+  "Uống nước nhớ nguồn. Nguồn hết nước rồi.",
+  "Lá lành đùm lá rách. Lá nào rồi cũng rụng.",
+  "Đói cho sạch, rách cho thơm. No thì nằm.",
+  "Tốt gỗ hơn tốt nước sơn. Tôi thì tốt cả hai.",
+  "Năng nhặt chặt bị. Nhặt hoài vẫn thấy nhẹ.",
+  "Có qua có lại mới toại lòng nhau. Tôi chỉ có nhận.",
+  "Gieo nhân nào gặt quả nấy. Tôi gieo lười.",
+  "Tay làm hàm nhai. Tay nghỉ miệng vẫn nhai.",
+  "Một miếng khi đói bằng một gói khi no. Hai miếng càng tốt.",
+  "Nói trước bước không qua. Nên tôi im.",
+  "Đoàn kết là sức mạnh. Nằm chung là ấm.",
+  "Tốt khoe xấu che. Tôi khoe hết.",
+  "Cơm sôi nhỏ lửa. Việc gấp nhỏ tiếng.",
+  "Ăn cỗ đi trước, lội nước đi sau, họp hành đi vắng.",
+];
+
+/* ---- chạy ---- */
+const card = document.getElementById('card');
+const btn  = document.getElementById('btn');
+const credit = document.getElementById('credit');
+
+// xào bài: đi hết một lượt mới lặp lại
+function deck(arr){
+  let left = [], last;
+  return () => {
+    if (!left.length){
+      left = [...arr];
+      for (let i = left.length-1; i > 0; i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [left[i], left[j]] = [left[j], left[i]];
+      }
+      if (left.length > 1 && left[left.length-1] === last) left.reverse();
+    }
+    return last = left.pop();
+  };
+}
+const nextPic = deck(photos), nextLine = deck(lines), nextCat = deck(cats);
+
+// tải trước đúng 1 ảnh kế tiếp cho đỡ tốn 4G
+function load(){
+  const p = nextPic();
+  const img = new Image();
+  img.alt = 'mèo';
+  if (p) img.src = srcOf(p);
+  return {p, img};
+}
+let ready = load();
+
+function show(){
+  const {p, img} = ready;
+  const box = document.createElement('div');
+  box.className = 'catbox';
+  const draw = () => { box.innerHTML = nextCat(); credit.hidden = true; };
+  credit.hidden = !p || isFile(p);
+  if (p && !isFile(p)) credit.href = 'https://giphy.com/gifs/' + p;
+  if (!p || (img.complete && !img.naturalWidth)) draw();
+  else { img.onerror = draw; box.append(img); }
+  const say = document.createElement('p');
+  say.className = 'say';
+  say.textContent = nextLine();
+  card.replaceChildren(box, say);
+  card.classList.remove('pop');
+  void card.offsetWidth;
+  card.classList.add('pop');
+  ready = load();
+}
+
+show();
+btn.addEventListener('click', () => {
+  show();
+  if (navigator.vibrate) navigator.vibrate(25);
+});
+</script>
+</body>
+</html>
